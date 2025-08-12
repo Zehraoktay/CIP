@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CIP - Cook It Up</title>
+<style>
+    * {
+        box-sizing: border-box;
+    }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
+        min-height: 100vh;
+    }
+    
+    header {
+        background: linear-gradient(135deg, #ff7043 0%, #e64a19 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        font-size: 1.8em;
+        font-weight: bold;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .recipes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        padding: 30px 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .recipe-card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .recipe-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        border-color: #ff7043;
+    }
+    
+    .recipe-card img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        background: #f5f5f5;
+    }
+    
+    .recipe-card h3 {
+        margin: 15px;
+        color: #333;
+        font-size: 1.2em;
+        font-weight: 600;
+    }
+    
+    .recipe-info {
+        padding: 0 15px 15px;
+        color: #666;
+        font-size: 0.9em;
+    }
+    
+    .step-screen {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%;
+        height: 100%;
+        background: white;
+        z-index: 999;
+        flex-direction: column;
+        animation: slideIn 0.3s ease;
+    }
+    
+    .step-header {
+        background: #ff7043;
+        color: white;
+        padding: 20px;
+        text-align: center;
+        font-size: 1.3em;
+        font-weight: 600;
+    }
+    
+    .progress-bar {
+        height: 6px;
+        background: #eee;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .progress {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #ff7043, #ff5722);
+        transition: width 0.4s ease;
+        position: relative;
+    }
+    
+    .progress::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+    
+    .step-counter {
+        text-align: center;
+        padding: 15px;
+        font-size: 0.9em;
+        color: #666;
+        background: #f8f8f8;
+    }
+    
+    .step-content {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.4em;
+        text-align: center;
+        padding: 40px 30px;
+        line-height: 1.5;
+        color: #333;
+    }
+    
+    .step-buttons {
+        display: flex;
+        justify-content: space-between;
+        padding: 20px;
+        gap: 15px;
+        background: #f8f8f8;
+    }
+    
+    button {
+        padding: 12px 24px;
+        background: #ff7043;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        flex: 1;
+        max-width: 150px;
+    }
+    
+    button:hover {
+        background: #e64a19;
+        transform: translateY(-1px);
+    }
+    
+    button:active {
+        transform: translateY(0);
+    }
+    
+    .exit-btn {
+        background: #757575 !important;
+    }
+    
+    .exit-btn:hover {
+        background: #616161 !important;
+    }
+    
+    .congrats {
+        text-align: center;
+        animation: celebration 0.6s ease;
+    }
+    
+    .congrats h2 {
+        color: #4caf50;
+        margin-bottom: 20px;
+        font-size: 2em;
+    }
+    
+    .streak {
+        font-size: 1.5em;
+        color: #ff7043;
+        margin-top: 15px;
+        padding: 15px;
+        background: #fff3e0;
+        border-radius: 10px;
+        display: inline-block;
+    }
+    
+    .about-us {
+        padding: 40px 20px;
+        background: white;
+        max-width: 900px;
+        margin: 40px auto 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .container {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+    
+    .circular-image {
+        flex: 0 0 120px;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border: 3px solid #ff7043;
+        position: relative;
+        cursor: pointer;
+    }
+    
+    .upload-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8em;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        text-align: center;
+    }
+    
+    .circular-image:hover .upload-overlay {
+        opacity: 1;
+    }
+    
+    .circular-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    
+    .text-content {
+        flex: 1;
+        min-width: 250px;
+    }
+    
+    .text-content h2 {
+        margin: 0 0 12px 0;
+        font-size: 1.6rem;
+        color: #333;
+        font-weight: 600;
+    }
+    
+    .text-content p {
+        margin: 0;
+        font-size: 1.1rem;
+        color: #555;
+        line-height: 1.6;
+    }
+    
+    .loading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+    
+    .error-img {
+        background: linear-gradient(45deg, #f0f0f0, #e0e0e0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        font-size: 2em;
+    }
+
+    /* Features section styling */
+    .features {
+        text-align: center;
+        padding: 40px 20px;
+        background: white;
+        max-width: 900px;
+        margin: 20px auto;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .features h2 {
+        margin-bottom: 10px;
+        font-size: 1.8rem;
+        color: #333;
+        font-weight: 600;
+    }
+
+    .features p {
+        margin-bottom: 30px;
+        color: #555;
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+    .grid-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .image-upload-container {
+        position: relative;
+        aspect-ratio: 3/2;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .image-upload-container:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .grid-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .placeholder-image {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #f0f0f0, #e0e0e0);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        font-size: 0.9rem;
+    }
+
+    .upload-icon {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        opacity: 0.6;
+    }
+
+    .image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        text-align: center;
+    }
+
+    .image-upload-container:hover .image-overlay {
+        opacity: 1;
+    }
+    
+    @keyframes slideIn { 
+        from { transform: translateX(100%); } 
+        to { transform: translateX(0); } 
+    }
+    
+    @keyframes celebration { 
+        0% { transform: scale(0.8) rotate(-5deg); opacity: 0; }
+        50% { transform: scale(1.1) rotate(2deg); }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+    
+    @media (max-width: 768px) {
+        .recipes {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            padding: 20px 15px;
+        }
+        
+        .step-content {
+            font-size: 1.2em;
+            padding: 30px 20px;
+        }
+        
+        .container {
+            text-align: center;
+        }
+        
+        .circular-image {
+            margin: 0 auto;
+        }
+
+        .grid-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* FAQ Section Styles */
+    .faq {
+        padding: 40px 20px;
+        background: #f8f9fa;
+    }
+
+    .faq-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .faq h2 {
+        text-align: center;
+        font-size: 1.8rem;
+        color: #333;
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .faq p {
+        text-align: center;
+        color: #666;
+        margin-bottom: 40px;
+        font-size: 1.1rem;
+    }
+
+    .faq-grid {
+        display: grid;
+        gap: 15px;
+    }
+
+    .faq-item {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        overflow: hidden;
+        transition: box-shadow 0.3s ease;
+    }
+
+    .faq-item:hover {
+        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    .faq-question {
+        padding: 20px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        color: #333;
+        background: white;
+        transition: background-color 0.3s ease;
+        user-select: none;
+    }
+
+    .faq-question:hover {
+        background: #f8f9fa;
+    }
+
+    .faq-question.active {
+        background: #fff3e0;
+        color: #ff7043;
+    }
+
+    .faq-icon {
+        font-size: 1.5rem;
+        font-weight: bold;
+        transition: transform 0.3s ease;
+        color: #ff7043;
+    }
+
+    .faq-question.active .faq-icon {
+        transform: rotate(45deg);
+    }
+
+    .faq-answer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease, padding 0.3s ease;
+        background: #fafafa;
+    }
+
+    .faq-answer.active {
+        max-height: 200px;
+        padding: 20px;
+    }
+
+    .faq-answer p {
+        margin: 0;
+        color: #555;
+        line-height: 1.6;
+        text-align: left;
+        font-size: 1rem;
+    }
+
+    @media (max-width: 768px) {
+        .faq {
+            padding: 30px 15px;
+        }
+
+        .faq-question {
+            padding: 15px;
+            font-size: 0.95rem;
+        }
+
+        .faq-answer.active {
+            padding: 15px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<header>🥗 CIP - Cook It Up</header>
+
+<div class="recipes" id="recipe-list"></div>
+
+<div class="step-screen" id="step-screen">
+    <div class="step-header" id="recipe-name">Recipe Steps</div>
+    <div class="progress-bar"><div class="progress" id="progress"></div></div>
+    <div class="step-counter" id="step-counter">Step 1 of 5</div>
+    <div class="step-content" id="step-content"></div>
+    <div class="step-buttons">
+        <button type="button" class="exit-btn" onclick="closeSteps()">Exit</button>
+        <button type="button" id="next-btn" onclick="nextStep()">Next Step</button>
+    </div>
+</div>
+
+<section class="about-us">
+  <div class="container">
+    <div class="circular-image">
+      <img src="https://images.unsplash.com/photo-1494790108755-2616c96956ee?auto=format&fit=crop&w=150&h=150&q=80" alt="Cook It Up" id="profile-image" />
+      <input type="file" id="photo-upload" accept="image/*" style="display: none;" onchange="loadProfilePhoto(this)">
+      <div class="upload-overlay" onclick="document.getElementById('photo-upload').click()">
+        📷 Change Photo
+      </div>
+    </div>
+    <div class="text-content">
+      <h2>Cook It Up</h2>
+      <p>In this fast and busy world it's sometimes hard to cook, but everyone can cook with CIP. Even those who have no motivation or skill can create delicious meals with our simple, step-by-step guidance.</p>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+    <h2>Show Us What You Cooked!!</h2>
+    <p>Click on any image below to upload your own cooking photos and share your culinary creations!</p>
+    <div class="grid-container">
+        <div class="image-upload-container" onclick="uploadFeatureImage(0)">
+            <div class="placeholder-image" id="feature-placeholder-0">
+                <div class="upload-icon">📷</div>
+                <div>Click to upload image</div>
+            </div>
+            <img id="feature-image-0" style="display: none;" alt="Feature Image 1">
+            <div class="image-overlay">📷 Change Image</div>
+            <input type="file" id="feature-upload-0" accept="image/*" style="display: none;" onchange="loadFeatureImage(this, 0)">
+        </div>
+        
+        <div class="image-upload-container" onclick="uploadFeatureImage(1)">
+            <div class="placeholder-image" id="feature-placeholder-1">
+                <div class="upload-icon">📷</div>
+                <div>Click to upload image</div>
+            </div>
+            <img id="feature-image-1" style="display: none;" alt="Feature Image 2">
+            <div class="image-overlay">📷 Change Image</div>
+            <input type="file" id="feature-upload-1" accept="image/*" style="display: none;" onchange="loadFeatureImage(this, 1)">
+        </div>
+        
+        <div class="image-upload-container" onclick="uploadFeatureImage(2)">
+            <div class="placeholder-image" id="feature-placeholder-2">
+                <div class="upload-icon">📷</div>
+                <div>Click to upload image</div>
+            </div>
+            <img id="feature-image-2" style="display: none;" alt="Feature Image 3">
+            <div class="image-overlay">📷 Change Image</div>
+            <input type="file" id="feature-upload-2" accept="image/*" style="display: none;" onchange="loadFeatureImage(this, 2)">
+        </div>
+    </div>
+</section>
+
+<section class="faq">
+    <div class="faq-container">
+        <h2>Frequently Asked Questions</h2>
+        <p>Got questions about CIP - Cook It Up? We've got answers!</p>
+        
+        <div class="faq-grid">
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(0)">
+                    <span>What is CIP - Cook It Up?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-0">
+                    <p>CIP - Cook It Up is a step-by-step cooking guide designed to help anyone create delicious meals, regardless of their cooking experience. Our simple, interactive interface breaks down recipes into easy-to-follow steps, making cooking accessible and enjoyable for everyone.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(1)">
+                    <span>Do I need any cooking experience to use this?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-1">
+                    <p>Not at all! CIP is specifically designed for beginners. Even if you've never cooked before, our clear instructions and step-by-step guidance will help you create amazing dishes. We believe everyone can cook with the right guidance!</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(2)">
+                    <span>How does the cooking streak work?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-2">
+                    <p>Every time you complete a recipe, your cooking streak increases! This gamification feature helps motivate you to keep cooking and trying new recipes. The more you cook, the higher your streak becomes.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(3)">
+                    <span>Can I upload my own cooking photos?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-3">
+                    <p>Yes! You can upload your own cooking photos in the featured dishes section and change your profile picture. We love seeing your culinary creations and encourage you to share your cooking journey with us!</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(4)">
+                    <span>What types of recipes are available?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-4">
+                    <p>Our recipe collection includes a variety of dishes from quick breakfast options like overnight oats to hearty dinners like herb-crusted salmon. We focus on healthy, accessible recipes that don't require specialized equipment or hard-to-find ingredients.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(5)">
+                    <span>How long do the recipes typically take?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-5">
+                    <p>Our recipes range from 5-minute prep meals to 35-minute complete dishes. Each recipe card shows the estimated cooking time, so you can choose recipes that fit your schedule. We believe good food doesn't have to take hours to prepare!</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(6)">
+                    <span>Is CIP suitable for dietary restrictions?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-6">
+                    <p>Many of our recipes are naturally vegetarian and can be easily adapted for various dietary needs. We include options like chickpea curry, lentil soup, and fresh salads that cater to different dietary preferences and restrictions.</p>
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFAQ(7)">
+                    <span>Can I use CIP on my mobile device?</span>
+                    <span class="faq-icon">+</span>
+                </div>
+                <div class="faq-answer" id="faq-answer-7">
+                    <p>Absolutely! CIP is fully responsive and works perfectly on smartphones and tablets. You can easily follow recipe steps while cooking in your kitchen, making it convenient to cook anywhere.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const recipes = [
+    {
+        name: "Baked Fish",
+        img: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+        cookTime: "35 mins",
+        steps: [
+            "Clean the fish and pat dry with paper towels",
+            "Preheat your oven to 180°C (350°F)",
+            "Place the fish in a greased baking dish",
+            "Drizzle with olive oil and season with salt, pepper, and herbs",
+            "Bake for 30-35 minutes until fish flakes easily with a fork"
+        ]
+    },
+    {
+        name: "Overnight Oats",
+        img: "https://i.pinimg.com/736x/fe/cc/8c/fecc8c0172c650321ba6f200a7f60712.jpg",
+        cookTime: "5 mins prep",
+        steps: [
+            "Add 1/2 cup rolled oats to a mason jar",
+            "Pour in 1/2 cup milk of your choice",
+            "Add 1 tbsp chia seeds and sweetener to taste",
+            "Top with fresh fruits, nuts, or honey",
+            "Stir well, cover, and refrigerate overnight"
+        ]
+    },
+    {
+        name: "Chickpea Curry",
+        img: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80",
+        cookTime: "25 mins",
+        steps: [
+            "Drain and rinse 1 can of chickpeas",
+            "Sauté diced onions and garlic in oil until golden",
+            "Add curry powder, turmeric, and garam masala",
+            "Stir in chickpeas, diced tomatoes, and coconut milk",
+            "Simmer for 15-20 minutes until thick and flavorful"
+        ]
+    },
+    {
+        name: "Lentil Soup",
+        img: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80",
+        cookTime: "30 mins",
+        steps: [
+            "Rinse 1 cup red lentils in cold water",
+            "Dice onions, carrots, and celery",
+            "Sauté vegetables in olive oil until soft",
+            "Add lentils, 4 cups broth, and seasonings",
+            "Simmer 20-25 minutes until lentils break down"
+        ]
+    },
+    {
+        name: "Vegetable Fried Rice",
+        img: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80",
+        cookTime: "15 mins",
+        steps: [
+            "Cook 2 cups of rice and let it cool completely",
+            "Dice carrots, peas, and green onions",
+            "Heat oil in a large pan or wok",
+            "Stir-fry vegetables, then add rice and soy sauce",
+            "Cook for 3-5 minutes, stirring constantly"
+        ]
+    },
+    {
+        name: "Fresh Garden Salad",
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+        cookTime: "10 mins",
+        steps: [
+            "Wash and tear mixed greens into bite-size pieces",
+            "Dice tomatoes, cucumber, and bell peppers",
+            "Whisk together olive oil, lemon juice, and herbs",
+            "Toss vegetables with dressing in a large bowl",
+            "Season with salt and pepper, then serve immediately"
+        ]
+    },
+    {
+        name: "Herb-Crusted Salmon",
+        img: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80",
+        cookTime: "20 mins",
+        steps: [
+            "Pat salmon fillets dry and season with salt",
+            "Mix breadcrumbs with chopped herbs and lemon zest",
+            "Brush salmon with mustard, then press herb mixture on top",
+            "Heat olive oil in an oven-safe pan",
+            "Sear salmon 3 minutes, flip, then bake 10-12 minutes"
+        ]
+    }
+];
+
+let currentRecipe = null;
+let currentStep = 0;
+let streak = 0; // Using in-memory storage instead of localStorage
+
+function loadRecipes() {
+    const list = document.getElementById("recipe-list");
+    list.innerHTML = "";
+    
+    recipes.forEach((recipe, index) => {
+        const card = document.createElement("div");
+        card.className = "recipe-card";
+        
+        card.innerHTML = `
+            <img src="${recipe.img}" alt="${recipe.name}" onerror="handleImageError(this, '${recipe.name}')">
+            <h3>${recipe.name}</h3>
+            <div class="recipe-info">
+                ⏱️ ${recipe.cookTime} • ${recipe.steps.length} steps
+            </div>
+        `;
+        
+        card.onclick = () => startRecipe(index);
+        list.appendChild(card);
+    });
+}
+
+function handleImageError(img, recipeName) {
+    const fallbackColor = '#ff7043';
+    const emoji = getRecipeEmoji(recipeName);
+    
+    img.style.background = `linear-gradient(135deg, ${fallbackColor}, #e64a19)`;
+    img.style.display = 'flex';
+    img.style.alignItems = 'center';
+    img.style.justifyContent = 'center';
+    img.style.fontSize = '3em';
+    img.style.color = 'white';
+    img.innerHTML = emoji;
+    img.onerror = null;
+}
+
+function getRecipeEmoji(recipeName) {
+    const emojiMap = {
+        'Baked Fish': '🐟',
+        'Overnight Oats': '🥣',
+        'Chickpea Curry': '🍛',
+        'Lentil Soup': '🍲',
+        'Vegetable Fried Rice': '🍚',
+        'Fresh Garden Salad': '🥗',
+        'Herb-Crusted Salmon': '🐟'
+    };
+    return emojiMap[recipeName] || '🍽️';
+}
+
+function startRecipe(index) {
+    currentRecipe = recipes[index];
+    currentStep = 0;
+    
+    document.getElementById("recipe-name").textContent = currentRecipe.name;
+    document.getElementById("step-screen").style.display = "flex";
+    showStep();
+}
+
+function showStep() {
+    const total = currentRecipe.steps.length;
+    const stepCounter = document.getElementById("step-counter");
+    const stepContent = document.getElementById("step-content");
+    const progress = document.getElementById("progress");
+    const nextBtn = document.getElementById("next-btn");
+    
+    if (currentStep < total) {
+        stepContent.textContent = currentRecipe.steps[currentStep];
+        stepCounter.textContent = `Step ${currentStep + 1} of ${total}`;
+        progress.style.width = ((currentStep + 1) / total * 100) + "%";
+        nextBtn.textContent = currentStep === total - 1 ? "Finish!" : "Next Step";
+    } else {
+        showCongrats();
+    }
+}
+
+function nextStep() {
+    if (currentStep < currentRecipe.steps.length - 1) {
+        currentStep++;
+        showStep();
+    } else {
+        currentStep++;
+        showStep();
+    }
+}
+
+function showCongrats() {
+    streak++;
+    
+    const stepContent = document.getElementById("step-content");
+    stepContent.innerHTML = `
+        <div class="congrats">
+            <h2>🎉 Congratulations!</h2>
+            <p>You've successfully completed <strong>${currentRecipe.name}</strong>!</p>
+            <div class="streak">
+                🔥 Cooking Streak: ${streak} ${streak === 1 ? 'recipe' : 'recipes'}
+            </div>
+        </div>
+    `;
+    
+    document.getElementById("step-counter").textContent = "Recipe Complete!";
+    document.getElementById("next-btn").textContent = "Cook Another";
+    document.getElementById("next-btn").onclick = closeSteps;
+}
+
+function closeSteps() {
+    document.getElementById("step-screen").style.display = "none";
+    // Reset the next button
+    document.getElementById("next-btn").onclick = nextStep;
+}
+
+function loadProfilePhoto(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('profile-image').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Feature image upload functions
+function uploadFeatureImage(index) {
+    document.getElementById(`feature-upload-${index}`).click();
+}
+
+function loadFeatureImage(input, index) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const placeholder = document.getElementById(`feature-placeholder-${index}`);
+            const image = document.getElementById(`feature-image-${index}`);
+            
+            // Hide placeholder and show image
+            placeholder.style.display = 'none';
+            image.src = e.target.result;
+            image.style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// FAQ toggle functionality
+function toggleFAQ(index) {
+    const question = document.querySelector(`.faq-question[onclick="toggleFAQ(${index})"]`);
+    const answer = document.getElementById(`faq-answer-${index}`);
+    
+    // Close all other FAQ items
+    document.querySelectorAll('.faq-question').forEach((q, i) => {
+        if (i !== index) {
+            q.classList.remove('active');
+            document.getElementById(`faq-answer-${i}`).classList.remove('active');
+        }
+    });
+    
+    // Toggle current FAQ item
+    question.classList.toggle('active');
+    answer.classList.toggle('active');
+}
+
+// Load recipes when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadRecipes();
+});
+</script>
+</body>
+</html>
